@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "smithy": {
+      "type": "http",
+      "url": "https://tech.miristan.com/api/hs/v1/smithy-mcp",
+      "headers": { "Authorization": "Bearer ${SMITHY_KEY}" }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: tarini
+  datasource:
+    # The sample database from compose.yml. Local only: never put a real password here.
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/tarini}
+    username: ${DB_USER:tarini}
+    password: ${DB_PASSWORD:tarini}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    # Branches merge in any order, so a file with an earlier date may arrive after a later one.
+    out-of-order: true
