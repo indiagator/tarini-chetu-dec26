@@ -1,9 +1,9 @@
-# Shared data model and API rules (draft 3)
+# Shared data model and API rules (draft 4)
 
 *AI-written draft, 23 December 2026, for Prateek to edit. Not agreed yet, except what section 10 marks as decided.*
 
 For the Chetu Fresher DEC26 Smithy: one product, a broader Tarini, built by eight groups. This page fixes only what the groups
-share. Each group designs the inside of its own module in its spec.
+share. The picture is in `architecture.md`, and each module's page in `docs/modules/`. Each group designs the inside of its own module in its spec.
 
 ## 1. Five ground rules
 
@@ -103,7 +103,9 @@ it may not rename or remove these.
   line's. A later price change never alters an old order or invoice.
 - **Shipments** can be booked only for a `CONFIRMED` order. One order has one shipment that is not cancelled.
 - **Documents.** The checklist is created when the order is `CONFIRMED` (Orders announces it with an event, section 7).
-- **Invoices** are created from a `CONFIRMED` or later order. An `ISSUED` invoice is never edited.
+- **Invoices** are created from a `CONFIRMED` or later order, and only from orders: machine bookings and jobs are not invoiced.
+  An `ISSUED` invoice is never edited. When an invoice becomes `PAID`, Billing sends `InvoicePaid`; Orders shows "paid" on the order,
+  which is not a new step.
 - **Money sums.** Work out tax per line, round to the nearest paisa (half goes up), then add the lines.
 - **Payment status** is worked out from the payments, never typed in. Payments can never add up to more than the total.
 - **Bookings.** Two `ACCEPTED` bookings of one machine never overlap. The first and last day both count as booked.
@@ -176,6 +178,7 @@ The starter project already holds this list, and its border test enforces it.
 | Orders | an order by id, with its lines | Documents, Logistics, Billing |
 | Orders | mark an order shipped; mark it delivered | Logistics |
 | Orders | event `OrderConfirmed` with the order id | Documents (creates the checklist) |
+| Orders | event `InvoicePaid` (order id, invoice id, date), **declared by Orders, sent by Billing** so that no circle forms | Orders |
 
 Every module except Core also implements two small interfaces from `shared`, which Integration collects:
 `SearchProvider` (hits with `type`, `id`, `title`, `subtitle`, `link`) and `SummaryProvider` (up to 3 numbers, each with a `label`,
@@ -219,7 +222,10 @@ Members work with the smithy from their own editor, through its MCP server. The 
 
 **Decided (Prateek, 23 December 2026)**
 - One shared modulith codebase, in Java Spring Boot and React.
-- One private GitHub repository, `indiagator/tarini-chetu-dec26`, with a branch per member.
+- One GitHub repository, `indiagator/tarini-chetu-dec26`, with a branch per member. Public since 23 December, so that `main`
+  can be protected: changes reach it only by a reviewed pull request with a passing build.
+- Billing invoices orders only; machine bookings and jobs are settled outside the app.
+- When an invoice is fully paid, Billing sends `InvoicePaid`, declared in `orders.api`.
 - Java 21, Spring Boot 4, React 18 with Vite, PostgreSQL 16.
 - Everything that is not code goes to the smithy through its MCP server.
 
