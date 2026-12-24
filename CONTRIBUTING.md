@@ -46,6 +46,27 @@ module's `package-info.java`, no circles, and tables that match the code.
 
 **Rules you check:** rules live in the service, not the controller; money is a whole number of paise; lists are paged.
 
+## Inside your module
+
+Start flat, as `example` is; split into sub-packages only past about fifteen files.
+
+```
+backend/src/main/java/com/tarini/<module>/
+  package-info.java          the modules you may use (do not change without Integration)
+  api/                       what other modules may use: interfaces, records, events. Nothing else is visible to them
+  <Thing>.java               the table's entity
+  <Thing>Repository.java     database access
+  <Thing>Service.java        the rules; implements your api/ interface
+  <Thing>Controller.java     web addresses only: check input, call one service method, return
+backend/src/test/java/com/tarini/<module>/   your tests
+frontend/src/modules/<module>/
+  index.tsx                  your menu entry and first page (exports an AppModule)
+  pages/                     one file per page
+  components/                pieces used by your pages
+  hooks.ts                   fetching and changing data; pages never call the server themselves
+  types.ts                   the shapes your web addresses return
+```
+
 ## Database files
 
 Name them by date and time: `backend/src/main/resources/db/migration/V20261229_1430__create_products.sql`. Never edit one that is
