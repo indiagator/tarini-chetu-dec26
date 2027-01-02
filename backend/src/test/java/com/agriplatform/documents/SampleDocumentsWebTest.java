@@ -1,6 +1,9 @@
 package com.agriplatform.documents;
 
 import com.agriplatform.DatabaseTest;
+import org.springframework.transaction.annotation.Transactional;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
@@ -51,5 +54,24 @@ class SampleDocumentsWebTest {
                         .header("X-Company-Id", "00000005-0000-4000-8000-000000000201"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("NOT_FOUND"));
+    }
+
+    @Test
+    @Transactional
+    void providerUploadsAndBuyerReviews() throws Exception {
+        String path = "/api/v1/documents/trade-documents/00000001-0000-4000-8000-000000000209";
+        String seller = "00000005-0000-4000-8000-000000000201";
+        String buyer = "00000005-0000-4000-8000-000000000202";
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "export.pdf",
+                "application/pdf", DocumentService.PLACEHOLDER_PDF);
+        web.perform(multipart(path + "/file").file(file).header("X-Company-Id", seller))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UPLOADED"));
+        web.perform(get(path + "/file").header("X-Company-Id", buyer))
+                .andExpect(status().isOk()).andExpect(content().bytes(file.getBytes()));
+        web.perform(post(path + "/accept").header("X-Company-Id", seller)).andExpect(status().isForbidden());
+        web.perform(post(path + "/accept").header("X-Company-Id", buyer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACCEPTED"));
+        web.perform(multipart(path + "/file").file(file).header("X-Company-Id", seller))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error").value("DOCUMENTS_DOCUMENT_STATE"));
     }
 }

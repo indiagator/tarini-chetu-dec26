@@ -8,16 +8,12 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * Sample search and dashboard figures for Documents (docs/contracts.md, section 2): only the chosen company's documents.
- * <b>Group 1: delete this class in the same pull request that adds the real ones.</b>
- */
 @Component
-class SampleDocumentsSearch implements SearchProvider, SummaryProvider {
+class DocumentsSearch implements SearchProvider, SummaryProvider {
 
-    private final SampleTradeDocuments documents;
+    private final DocumentService documents;
 
-    SampleDocumentsSearch(SampleTradeDocuments documents) { this.documents = documents; }
+    DocumentsSearch(DocumentService documents) { this.documents = documents; }
 
     @Override
     public String module() { return "documents"; }

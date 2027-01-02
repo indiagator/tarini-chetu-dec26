@@ -12,3 +12,12 @@ export interface DocumentType { id: string; code: string; name: string; appliesW
 
 /** The part of Orders' OrderView this module shows. */
 export interface OrderName { id: string; orderNumber: string; status: string }
+
+export interface DocumentDetail extends TradeDocument {
+  canUpload: boolean
+  canReview: boolean
+  certificate: boolean
+  issuedOn: string | null
+  expiresOn: string | null
+  expired: boolean
+}
