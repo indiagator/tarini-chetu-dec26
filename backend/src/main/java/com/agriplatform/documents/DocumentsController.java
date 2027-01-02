@@ -1,6 +1,6 @@
 package com.agriplatform.documents;
 
-import com.agriplatform.documents.SampleTradeDocuments.DocumentTypeView;
+import com.agriplatform.documents.DocumentService.DocumentTypeView;
 import com.agriplatform.documents.api.TradeDocuments.DocumentView;
 import com.agriplatform.documents.api.TradeDocuments.Status;
 import com.agriplatform.shared.PageResponse;
@@ -15,19 +15,19 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
+import java.io.IOException;
+import java.time.LocalDate;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.multipart.MultipartFile;
 
-/**
- * Sample web addresses (docs/contracts.md, section 6), answered from the sample records. Thin: each calls one method.
- * The steps (upload, accept, reject) are Group 1's to build.
- * <b>Group 1: replace it with the real controller, calling the real services.</b>
- */
 @RestController
 @RequestMapping("/api/v1/documents")
-class SampleDocumentsController {
+class DocumentsController {
 
-    private final SampleTradeDocuments documents;
+    private final DocumentService documents;
 
-    SampleDocumentsController(SampleTradeDocuments documents) { this.documents = documents; }
+    DocumentsController(DocumentService documents) { this.documents = documents; }
 
     @GetMapping("/document-types")
     PageResponse<DocumentTypeView> types(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
@@ -41,16 +41,34 @@ class SampleDocumentsController {
     }
 
     @GetMapping("/trade-documents/{id}")
-    DocumentView get(@PathVariable UUID id) {
+    DocumentService.Detail get(@PathVariable UUID id) {
         return documents.get(id);
     }
 
-    /** The document's file (docs/contracts.md, section 4). Sample: a placeholder PDF under the document's own file name. */
+    @PostMapping("/trade-documents/{id}/file")
+    DocumentView upload(@PathVariable UUID id, @RequestParam(required = false) MultipartFile file,
+                        @RequestParam(required = false) LocalDate issuedOn,
+                        @RequestParam(required = false) LocalDate expiresOn) {
+        return documents.upload(id, file, issuedOn, expiresOn);
+    }
+
+    @PostMapping("/trade-documents/{id}/accept")
+    DocumentView accept(@PathVariable UUID id) {
+        return documents.review(id, true, null);
+    }
+
+    record Rejection(String reason) {}
+
+    @PostMapping("/trade-documents/{id}/reject")
+    DocumentView reject(@PathVariable UUID id, @RequestBody(required = false) Rejection body) {
+        return documents.review(id, false, body == null ? null : body.reason());
+    }
+
     @GetMapping("/trade-documents/{id}/file")
-    ResponseEntity<byte[]> file(@PathVariable UUID id) {
-        SampleTradeDocuments.SampleFile file = documents.file(id);
+    ResponseEntity<byte[]> file(@PathVariable UUID id) throws IOException {
+        var file = documents.file(id);
         return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
+                .contentType(MediaType.parseMediaType(file.contentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename(file.fileName()).build().toString())
                 .body(file.content());
     }

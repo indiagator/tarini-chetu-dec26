@@ -22,7 +22,28 @@ function useLoad<T>(load: () => Promise<T>, inputs: unknown[]): Loaded<T> {
 export const useDocuments = (orderId: string, status: string) =>
   useLoad(() => documentsApi.documents(orderId, status).then(page => page.items), [orderId, status])
 
-export const useDocument = (id: string) => useLoad(() => documentsApi.document(id), [id])
+export function useDocument(id: string) {
+  const [revision, refresh] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const detail = useLoad(() => documentsApi.document(id), [id, revision])
+  async function run(action: () => Promise<unknown>) {
+    setBusy(true)
+    setMessage('')
+    try {
+      await action()
+      refresh(value => value + 1)
+    } catch (e) {
+      setMessage((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { ...detail, busy, message, revision,
+    upload: (file: File, issued: string, expires: string) => run(() => documentsApi.upload(id, file, issued, expires)),
+    review: (reason?: string) => run(() => documentsApi.review(id, reason)),
+  }
+}
 
 /**
  * The document's file as an address a link can open, fetched with the sign-in token (a plain link cannot carry it).
